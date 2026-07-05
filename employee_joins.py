@@ -28,6 +28,7 @@ conn.executescript("""
         name          TEXT NOT NULL,
         email         TEXT,
         salary        REAL,
+        manager_id INTEGER REFERENCES employees(id),
         department_id INTEGER REFERENCES departments(id)
     );
 
@@ -44,12 +45,12 @@ conn.executescript("""
       (4, 'Legal',       'Chicago');   -- no employees assigned yet
 
     INSERT INTO employees VALUES
-      (1, 'Alice Chen',    'alice@co.com',   115000, 1),
-      (2, 'Bob Martinez',  'bob@co.com',      85000, 2),
-      (3, 'Carol Singh',   'carol@co.com',    98000, 1),
-      (4, 'Dan Okafor',    'dan@co.com',      72000, 3),
-      (5, 'Elena Petrov',  'elena@co.com',   105000, 1),
-      (6, 'Frank Nguyen',  'frank@co.com',    91000, NULL);  -- not in any department
+      (2, 'Bob Martinez',  'bob@co.com',      85000, 2, 2),
+      (1, 'Alice Chen',    'alice@co.com',   115000, 1, 1),
+      (3, 'Carol Singh',   'carol@co.com',    98000, 1, 1),
+      (4, 'Dan Okafor',    'dan@co.com',      72000, 3, 3),
+      (5, 'Elena Petrov',  'elena@co.com',   105000, 1, 1),
+      (6, 'Frank Nguyen',  'frank@co.com',    91000, NULL, NULL);  -- not in any department
 
     INSERT INTO projects VALUES
       (1, 'API Redesign',        1),
@@ -143,6 +144,38 @@ for row in conn.execute(query5):
     project = row["project_title"] or "—"
     print(f"   {row['employee_name']:<16} | {dept:<15} | {project}")
 print()
+
+# expressing the employees to their managers
+# Write a query that shows each employee alongside their manager's name. This
+# requires joining the employees table to itself:
+
+employee_managers = """
+SELECT e.name AS employee, m.name AS manager
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.id
+ORDER BY m.name, e.name
+"""
+# I could have also handled the way the same person is their own manager in
+# a CASE right? Turns out to be yes and that is a new concept.
+# We still can use the python as well though. That raises a good question for
+# me. When is it we should display the correct out put with a python
+# conditional statement vs handling in the sql query itself. I would think the
+# query because it would be faster.
+
+# There is a problem with Potentially name can be the same and this could
+# have been optimized better with .id comparisons.
+print("6. === Employee Managers ===")
+for row in conn.execute(employee_managers):
+    manager = (
+        row["manager"] if row["manager"] != row["employee"] else "Highest Position"
+    )
+    print(f" Employee Nmae: {row['employee']} - Manager: {manager}")
+
+
+# Add a manager_id column to your employees table (it should be a foreign key
+# referencing employees.id). Some employees are managers (their id appears as
+# someone else's manager_id), and managers have managers too (except the
+# top-level executive, whose manager_id is NULL).
 
 conn.close()
 
